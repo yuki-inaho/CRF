@@ -3,7 +3,6 @@
 
 import torch
 import Permutohedral
-import Permutohedral_gpu
 
 
 class PermutohedralFiltering(torch.autograd.Function):
@@ -26,24 +25,15 @@ class PermutohedralFiltering(torch.autograd.Function):
         ctx.theta_beta = theta_beta
         ctx.theta_gamma = theta_gamma
 
-        if torch.cuda.is_available():
-            output = Permutohedral_gpu.forward(x, image, bilateral,
-                              theta_alpha, theta_beta, theta_gamma)
-            
-        else:
-            output = Permutohedral.forward(x, image, bilateral,
-                              theta_alpha, theta_beta, theta_gamma)
+        output = Permutohedral.forward(x, image, bilateral,
+                          theta_alpha, theta_beta, theta_gamma)
         return output
 
     @staticmethod
     def backward(ctx, grad_output):
         image, = ctx.saved_tensors
-        if torch.cuda.is_available():
-            grad_x = Permutohedral_gpu.backward(grad_output, image,
-               ctx.bilateral, ctx.theta_alpha, ctx.theta_beta, ctx.theta_gamma)
-        else:
-            grad_x = Permutohedral.backward(grad_output, image,
-               ctx.bilateral, ctx.theta_alpha, ctx.theta_beta, ctx.theta_gamma)
+        grad_x = Permutohedral.backward(grad_output, image,
+           ctx.bilateral, ctx.theta_alpha, ctx.theta_beta, ctx.theta_gamma)
 
         return grad_x, torch.zeros_like(image), None, None, None, None
 

@@ -3,3 +3,15 @@
 .vscode
 *.egg-info
 dist
+
+# pixi
+.pixi/
+pixi.lock
+
+# build artifacts
+build/
+*.so
+*.o
+
+# example outputs
+examples/res1_*.ppm
