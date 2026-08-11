@@ -106,12 +106,13 @@ static py::tuple densecrf_gpu_inference(
         float weight_xy, float weight_rgb)
 {
     if (M == 2)   return densecrf_gpu_inference_impl<2>(unary_np, image_np, W, H, iterations, posdev_xy, posdev_rgb, weight_xy, weight_rgb);
+    if (M == 3)   return densecrf_gpu_inference_impl<3>(unary_np, image_np, W, H, iterations, posdev_xy, posdev_rgb, weight_xy, weight_rgb);
     if (M == 5)   return densecrf_gpu_inference_impl<5>(unary_np, image_np, W, H, iterations, posdev_xy, posdev_rgb, weight_xy, weight_rgb);
     if (M == 10)  return densecrf_gpu_inference_impl<10>(unary_np, image_np, W, H, iterations, posdev_xy, posdev_rgb, weight_xy, weight_rgb);
     if (M == 21)  return densecrf_gpu_inference_impl<21>(unary_np, image_np, W, H, iterations, posdev_xy, posdev_rgb, weight_xy, weight_rgb);
     if (M == 40)  return densecrf_gpu_inference_impl<40>(unary_np, image_np, W, H, iterations, posdev_xy, posdev_rgb, weight_xy, weight_rgb);
     throw std::runtime_error("Unsupported number of labels M=" + std::to_string(M) +
-                             " on GPU. Supported: 2, 5, 10, 21, 40. "
+                             " on GPU. Supported: 2, 3, 5, 10, 21, 40. "
                              "Larger M (80, 256) exceeds GPU shared memory on sm_61; use CPU backend instead.");
 }
 
