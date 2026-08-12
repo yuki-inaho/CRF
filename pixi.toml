@@ -11,6 +11,7 @@ cuda = "12"
 
 [tasks]
 build = "python setup.py build_ext --inplace"
+build-permutohedral = "cd src/PermutohedralFiltering && python setup.py build_ext --inplace"
 install = "pip install -e . --no-build-isolation"
 develop = "python setup.py build_ext --inplace && pip install -e . --no-build-isolation"
 test = "pytest tests/ -v"
@@ -26,3 +27,5 @@ setuptools = ">=42"
 wheel = "*"
 pip = "*"
 pytest = "*"
+pytorch = "*"
+cxx-compiler = "*"

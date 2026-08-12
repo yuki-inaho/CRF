@@ -2,7 +2,7 @@
 # https://github.com/idofr/pymutohedral_lattice for understanding
 
 import torch
-import Permutohedral
+from . import Permutohedral
 
 
 class PermutohedralFiltering(torch.autograd.Function):

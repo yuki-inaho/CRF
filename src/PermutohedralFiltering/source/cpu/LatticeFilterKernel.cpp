@@ -36,18 +36,34 @@ LatticeFilter_calculate(
     bool backward=false
 )
 {
-    // calculate dimensions; dimension 0 is batch; dim 1 is channel
-    int rank = input_tensor.ndimension();
+    auto input = input_tensor.contiguous();
+    auto image = image_tensor.contiguous();
+
+    TORCH_CHECK(input.device().is_cpu() && image.device().is_cpu(),
+                "Permutohedral CPU filtering requires CPU tensors");
+    TORCH_CHECK(input.scalar_type() == at::kFloat && image.scalar_type() == at::kFloat,
+                "Permutohedral CPU filtering requires float32 tensors");
+    TORCH_CHECK(input.dim() >= 3 && input.dim() == image.dim(),
+                "input and image must have matching NHWC ranks");
+    TORCH_CHECK(input.size(0) == image.size(0),
+                "input and image batch dimensions must match");
+    for (int dim = 1; dim < input.dim() - 1; ++dim) {
+        TORCH_CHECK(input.size(dim) == image.size(dim),
+                    "input and image spatial dimensions must match");
+    }
+
+    // Inputs are NHWC: dimension 0 is batch and the final dimension is channel.
+    int rank = input.ndimension();
     int n_spatial_dims = rank - 2;
     int pd;
 
-    auto batch_size = static_cast<int>(input_tensor.size(0));
-    auto n_input_channels = static_cast<int>(input_tensor.size(1));
+    auto batch_size = static_cast<int>(input.size(0));
+    auto n_input_channels = static_cast<int>(input.size(rank - 1));
     auto spatial_dims = new int[n_spatial_dims];
 
     int num_super_pixels{1};
     for (int i = 0; i < n_spatial_dims; i++){
-        auto dim_size = static_cast<int>(input_tensor.size(i + 2)); // ignore the first two channels (batch and color)
+        auto dim_size = static_cast<int>(input.size(i + 1));
         num_super_pixels *= dim_size;
         spatial_dims[i] = dim_size;
     }
@@ -58,8 +74,8 @@ LatticeFilter_calculate(
     int n_reference_channels;
 
     if(bilateral){
-        assert(reference_image_tensor.dims() == rank);
-        n_reference_channels = static_cast<int>(image_tensor.size(1));
+        assert(image.dim() == rank);
+        n_reference_channels = static_cast<int>(image.size(rank - 1));
         pd = n_reference_channels + n_spatial_dims;
         spatial_std = theta_alpha;
         features_std = theta_beta;
@@ -74,24 +90,24 @@ LatticeFilter_calculate(
 
         // Allocate kernel positions and calculate them
 
-        at::Tensor positions = at::zeros({batch_size * num_super_pixels * pd}, input_tensor.type() );
-        at::Tensor output_tensor = at::zeros_like(input_tensor);
+        at::Tensor positions = at::zeros({batch_size * num_super_pixels * pd}, input.options());
+        at::Tensor output_tensor = at::zeros_like(input);
         for(int b=0; b < batch_size; b++){
 
-            auto ref_ptr = &(static_cast<double*>(image_tensor.view(
-                image_tensor.numel()
+            auto ref_ptr = &(static_cast<float*>(image.view(
+                image.numel()
             ).data_ptr())[b * num_super_pixels * n_reference_channels]);
-            auto pos_ptr = &(static_cast<double*>(positions.view(
+            auto pos_ptr = &(static_cast<float*>(positions.view(
                 positions.numel()
             ).data_ptr())[b * num_super_pixels * pd]);
-            auto in_ptr = &(static_cast<double*>(input_tensor.view
-                (input_tensor.numel()
+            auto in_ptr = &(static_cast<float*>(input.view
+                (input.numel()
             ).data_ptr())[b * num_super_pixels * n_input_channels]);
-            auto out_ptr = &(static_cast<double*>(output_tensor.view(
+            auto out_ptr = &(static_cast<float*>(output_tensor.view(
                 output_tensor.numel()
             ).data_ptr())[b * num_super_pixels * n_input_channels]);
 
-            ComputeKernel<CPUDevice, double>()(
+            ComputeKernel<CPUDevice, float>()(
                 ref_ptr,
                 pos_ptr,
                 num_super_pixels,
@@ -102,7 +118,7 @@ LatticeFilter_calculate(
                 features_std
             );
 
-            LatticeFilter<CPUDevice, double>()(
+            LatticeFilter<CPUDevice, float>()(
                 out_ptr,
                 in_ptr,
                 pos_ptr,
